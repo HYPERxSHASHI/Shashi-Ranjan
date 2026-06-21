@@ -38,12 +38,6 @@
                     },
                     animation: {
                         'marquee': 'marquee 25s linear infinite',
-                    },
-                    keyframes: {
-                        marquee: {
-                            '0%': { transform: 'translateX(0%)' },
-                            '100%': { transform: 'translateX(-100%)' },
-                        }
                     }
                 }
             }
@@ -58,6 +52,12 @@
             background-color: #F4F4F0;
             color: #121212;
             overflow-x: hidden;
+            transition: background-color 0.6s ease;
+        }
+
+        #main-wrapper {
+            will-change: transform, filter;
+            transform-origin: center center;
         }
 
         /* Custom Cursor */
@@ -70,26 +70,53 @@
             background-color: #FF4500;
             border-radius: 50%;
             pointer-events: none;
-            z-index: 9999;
+            z-index: 10000;
             mix-blend-mode: difference;
             transform: translate(-50%, -50%);
-            transition: width 0.3s ease, height 0.3s ease;
-            will-change: transform;
+            transition: width 0.3s ease, height 0.3s ease, border-radius 0.3s ease;
+            will-change: transform, width, height;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         #cursor.hovered {
             width: 80px;
             height: 80px;
+            mix-blend-mode: difference;
         }
 
+        /* Dynamic VIEW cursor */
+        #cursor.view-mode {
+            width: 100px;
+            height: 100px;
+            background-color: #F4F4F0;
+            mix-blend-mode: normal;
+            color: #121212;
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        #cursor::after {
+            content: attr(data-text);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        #cursor.view-mode::after {
+            opacity: 1;
+        }
+
+        /* Typography Strokes */
         .text-stroke {
-            -webkit-text-stroke: 2px #121212;
-            color: transparent;
+            -webkit-text-fill-color: transparent;
+            -webkit-text-stroke: 2px currentColor;
         }
 
         .text-stroke-cream {
-            -webkit-text-stroke: 1px #F4F4F0;
-            color: transparent;
+            -webkit-text-fill-color: transparent;
+            -webkit-text-stroke: 2px #F4F4F0;
         }
 
         /* Scroll Reveal Animation */
@@ -113,18 +140,17 @@
             transition-delay: 200ms;
         }
 
+        /* Overlays & Fluid Shaders */
         .nav-overlay {
             clip-path: circle(0% at 100% 0);
             will-change: clip-path;
         }
 
-        /* GSAP Text Scrubbing */
         .scrub-text span {
             opacity: 0.2;
             will-change: opacity;
         }
 
-        /* Shader Filters (Fluid / Distortion) */
         .fluid-text-filter {
             filter: url('#liquid-text');
             will-change: filter;
@@ -135,51 +161,177 @@
             will-change: filter, transform;
         }
 
-        /* --- MAGNETIC ITEM BASE STYLE --- */
         .magnetic-item {
             display: inline-block;
-            /* Essential for accurate transform bounds */
             will-change: transform;
         }
 
-        /* SIDE NAVIGATION STYLES */
+        /* --- BULLETPROOF CONTINUOUS MARQUEE --- */
+        .marquee-container {
+            display: flex;
+            width: 100%;
+        }
+
+        .marquee-content {
+            display: flex;
+            flex-shrink: 0;
+            animation: scroll-left 25s linear infinite;
+        }
+
+        @keyframes scroll-left {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+
+        /* --- ADVANCED 3-STAGE PILL SIDE NAVIGATION --- */
         .side-nav-container {
-            transition: width 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+            width: 8px;
+            /* Stage 1: Idle Width */
+            max-height: 64px;
+            /* Stage 1: Idle Height */
+            padding: 32px 0;
+            transition: all 0.5s cubic-bezier(0.76, 0, 0.24, 1), background-color 0.5s ease, border-color 0.5s ease;
+            overflow: hidden;
+            border-radius: 9999px;
+            backdrop-filter: blur(12px);
+            cursor: pointer;
         }
 
-        .nav-item .nav-line {
-            transform-origin: left;
-            transform: scaleX(0);
-            transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+        .side-nav-container:hover {
+            width: 72px;
+            /* Stage 2: Container Hover Width */
+            max-height: 420px;
+            /* Stage 2: Expands height to fit all numbers */
+            padding: 24px 12px;
+            border-radius: 32px;
         }
 
-        .side-nav-container:hover .nav-item .nav-line {
-            transform: scaleX(1);
+        .side-nav-container:has(.nav-item:hover) {
+            width: 220px;
+            /* Stage 3: Item Hover Width (Reveals Text) */
         }
 
-        .nav-item .nav-text {
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+            padding: 8px 0;
+            cursor: none;
+        }
+
+        .nav-num {
+            opacity: 0;
+            min-width: 32px;
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 0.4s cubic-bezier(0.76, 0, 0.24, 1), color 0.5s ease, background-color 0.5s ease;
+        }
+
+        .side-nav-container:hover .nav-num {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .nav-line {
+            width: 0px;
+            height: 1px;
+            transition: width 0.4s ease, background-color 0.5s ease;
+            opacity: 0;
+        }
+
+        .nav-text {
             opacity: 0;
             transform: translateX(-10px);
-            transition: all 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+            transition: all 0.4s cubic-bezier(0.76, 0, 0.24, 1), color 0.5s ease;
+            white-space: nowrap;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            pointer-events: none;
         }
 
-        .side-nav-container:hover .nav-item .nav-text {
-            opacity: 1;
+        .side-nav-container:has(.nav-item:hover) .nav-text {
+            opacity: 0.4;
             transform: translateX(0);
         }
 
-        /* Active State Pill */
-        .nav-item.active .nav-num {
-            background-color: #F0E6D8;
+        .side-nav-container:has(.nav-item:hover) .nav-line {
+            width: 12px;
+            opacity: 1;
+        }
+
+        .side-nav-container .nav-item:hover .nav-text {
+            opacity: 1 !important;
+            color: #FF4500 !important;
+        }
+
+        .side-nav-container .nav-item:hover .nav-line {
+            width: 24px !important;
+            background-color: #FF4500 !important;
+            opacity: 1 !important;
+        }
+
+        /* THEME: LIGHT BACKGROUND */
+        .side-nav-container.nav-light {
+            background-color: rgba(18, 18, 18, 0.9);
+            border: 1px solid rgba(244, 244, 240, 0.1);
+        }
+
+        .side-nav-container.nav-light .nav-num,
+        .side-nav-container.nav-light .nav-text {
+            color: rgba(244, 244, 240, 0.6);
+        }
+
+        .side-nav-container.nav-light .nav-line {
+            background-color: rgba(244, 244, 240, 0.3);
+        }
+
+        .side-nav-container.nav-light .nav-item.active .nav-num {
+            background-color: #F4F4F0;
             color: #121212;
             font-weight: 600;
         }
 
-        .nav-item.active .nav-line {
+        .side-nav-container.nav-light .nav-item.active .nav-line {
+            background-color: #F4F4F0;
+        }
+
+        .side-nav-container.nav-light .nav-item.active .nav-text {
+            color: #F4F4F0;
+        }
+
+        /* THEME: DARK/COLOR BACKGROUND */
+        .side-nav-container.nav-dark {
+            background-color: rgba(235, 234, 228, 0.9);
+            border: 1px solid rgba(18, 18, 18, 0.1);
+        }
+
+        .side-nav-container.nav-dark .nav-num,
+        .side-nav-container.nav-dark .nav-text {
+            color: rgba(18, 18, 18, 0.6);
+        }
+
+        .side-nav-container.nav-dark .nav-line {
+            background-color: rgba(18, 18, 18, 0.3);
+        }
+
+        .side-nav-container.nav-dark .nav-item.active .nav-num {
+            background-color: #121212;
+            color: #F4F4F0;
+            font-weight: 600;
+        }
+
+        .side-nav-container.nav-dark .nav-item.active .nav-line {
             background-color: #121212;
         }
 
-        .nav-item.active .nav-text {
+        .side-nav-container.nav-dark .nav-item.active .nav-text {
             color: #121212;
         }
 
@@ -214,7 +366,7 @@
             opacity: 0.9;
         }
 
-        /* --- 21hrs STYLE HOVER EFFECT (BRACKETS) --- */
+        /* 21hrs STYLE HOVER EFFECT (BRACKETS) */
         .bracket-link {
             position: relative;
             display: inline-block;
@@ -273,12 +425,42 @@
             opacity: 1;
             transform: translate(0, 0);
         }
+
+        /* =========================================
+           MOBILE & TOUCH OPTIMIZATIONS
+           ========================================= */
+        @media (pointer: coarse) {
+
+            body,
+            html {
+                cursor: auto !important;
+            }
+
+            #cursor {
+                display: none !important;
+            }
+
+            #project-preview {
+                display: none !important;
+            }
+
+            .hover-target {
+                cursor: pointer !important;
+            }
+
+            .nav-item {
+                cursor: pointer !important;
+            }
+
+            .magnetic-item {
+                transform: none !important;
+            }
+        }
     </style>
 </head>
 
 <body class="selection:bg-accent selection:text-cream">
 
-    <!-- SVG FILTERS FOR SHADERS -->
     <svg width="0" height="0" class="absolute hidden">
         <filter id="liquid-text" x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" result="noise" />
@@ -292,11 +474,24 @@
         </filter>
     </svg>
 
-    <div id="cursor"></div>
+    <div id="cursor" data-text=""></div>
 
-    <!-- PRELOADER -->
+    <div
+        class="fixed bottom-6 left-6 z-[80] font-mono text-[10px] text-charcoal/60 uppercase tracking-widest mix-blend-difference hidden md:block pointer-events-none">
+        <div class="text-cream font-bold" id="fps-counter">60 FPS</div>
+        <div class="text-cream mt-1 opacity-70">SYS.ONLINE</div>
+    </div>
+    <div
+        class="fixed bottom-6 right-6 z-[80] font-mono text-[10px] text-right uppercase tracking-widest mix-blend-difference hidden md:block text-cream pointer-events-none">
+        <div id="local-time" class="text-accent font-bold tracking-[0.2em]">--:--:-- IST</div>
+        <div class="mt-1 flex items-center justify-end gap-2 opacity-70">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+            WRITING CLEAN CODE
+        </div>
+    </div>
+
     <div id="preloader"
-        class="fixed inset-0 z-[10000] bg-charcoal text-cream flex flex-col justify-center items-center">
+        class="fixed inset-0 z-[10000] bg-charcoal text-cream flex flex-col justify-center items-center pointer-events-none">
         <div class="relative overflow-hidden">
             <h1 id="loader-text"
                 class="font-display text-4xl md:text-8xl font-black uppercase tracking-tighter translate-y-full">
@@ -309,99 +504,98 @@
         <div id="loader-percentage" class="mt-4 font-mono text-sm tracking-widest text-accent">0%</div>
     </div>
 
-    <!-- SCROLL TO TOP BUTTON -->
     <button id="scrollToTopBtn"
-        class="fixed bottom-8 right-8 z-[70] w-14 h-14 rounded-full bg-charcoal text-cream border border-cream/20 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 hover:bg-accent hover:border-accent hover-target shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
+        class="fixed bottom-8 right-8 z-[70] w-14 h-14 rounded-full bg-charcoal text-cream border border-cream/20 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 hover:bg-accent hover:border-accent hover-target shadow-[0_8px_32px_rgba(0,0,0,0.15)] md:bottom-24 md:right-8">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 19V5M5 12l7-7 7 7" />
         </svg>
     </button>
 
-    <!-- Floating Project Preview -->
     <div id="project-preview">
         <img src="" alt="Project Preview" id="preview-image">
     </div>
 
-    <!-- Side Navigation -->
     <aside
-        class="side-nav-container group hidden md:flex fixed left-8 top-1/2 -translate-y-1/2 z-[70] bg-[#EBEAE4]/60 backdrop-blur-xl border border-charcoal/5 rounded-[2rem] py-6 px-3 w-[72px] hover:w-[200px] flex-col gap-6 shadow-[0_8px_32px_rgba(0,0,0,0.05)] overflow-hidden">
-        <a href="#home"
-            class="nav-item flex items-center gap-4 text-charcoal/40 hover:text-charcoal transition-colors hover-target">
-            <span
-                class="nav-num font-mono text-sm tracking-widest px-3 py-1 rounded-full transition-all duration-300">00</span>
-            <span class="nav-line h-[1px] w-6 bg-charcoal/30 block"></span>
-            <span class="nav-text font-sans text-xs font-bold tracking-[0.2em] whitespace-nowrap">HOME</span>
+        class="side-nav-container nav-light group hidden md:flex fixed left-8 top-1/2 -translate-y-1/2 z-[70] flex-col gap-4">
+        <a href="#home" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">00</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">HOME</span>
         </a>
-        <a href="#about"
-            class="nav-item flex items-center gap-4 text-charcoal/40 hover:text-charcoal transition-colors hover-target">
-            <span
-                class="nav-num font-mono text-sm tracking-widest px-3 py-1 rounded-full transition-all duration-300">01</span>
-            <span class="nav-line h-[1px] w-6 bg-charcoal/30 block"></span>
-            <span class="nav-text font-sans text-xs font-bold tracking-[0.2em] whitespace-nowrap">ABOUT</span>
+        <a href="#about" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">01</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">ABOUT</span>
         </a>
-        <a href="#services"
-            class="nav-item flex items-center gap-4 text-charcoal/40 hover:text-charcoal transition-colors hover-target">
-            <span
-                class="nav-num font-mono text-sm tracking-widest px-3 py-1 rounded-full transition-all duration-300">02</span>
-            <span class="nav-line h-[1px] w-6 bg-charcoal/30 block"></span>
-            <span class="nav-text font-sans text-xs font-bold tracking-[0.2em] whitespace-nowrap">SERVICES</span>
+        <a href="#toolkit" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">02</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">TOOLKIT</span>
         </a>
-        <a href="#work"
-            class="nav-item flex items-center gap-4 text-charcoal/40 hover:text-charcoal transition-colors hover-target">
-            <span
-                class="nav-num font-mono text-sm tracking-widest px-3 py-1 rounded-full transition-all duration-300">03</span>
-            <span class="nav-line h-[1px] w-6 bg-charcoal/30 block"></span>
-            <span class="nav-text font-sans text-xs font-bold tracking-[0.2em] whitespace-nowrap">WORK</span>
+        <a href="#services" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">03</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">SERVICES</span>
         </a>
-        <a href="#contact"
-            class="nav-item flex items-center gap-4 text-charcoal/40 hover:text-charcoal transition-colors hover-target">
-            <span
-                class="nav-num font-mono text-sm tracking-widest px-3 py-1 rounded-full transition-all duration-300">04</span>
-            <span class="nav-line h-[1px] w-6 bg-charcoal/30 block"></span>
-            <span class="nav-text font-sans text-xs font-bold tracking-[0.2em] whitespace-nowrap">CONTACT</span>
+        <a href="#work" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">04</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">WORK</span>
+        </a>
+        <a href="#contact" class="nav-item hover-target">
+            <span class="nav-num font-mono text-sm tracking-widest rounded-full transition-all duration-300">05</span>
+            <span class="nav-line block"></span>
+            <span class="nav-text font-sans uppercase">CONTACT</span>
         </a>
     </aside>
 
-    <!-- Overlay Navigation -->
     <nav
-        class="nav-overlay fixed top-0 left-0 w-full h-screen bg-charcoal text-cream z-50 flex items-center justify-center">
-        <div class="nav-links flex flex-col text-center gap-6 md:gap-10">
-            <a href="#work"
-                class="bracket-link hover-target font-display text-5xl md:text-8xl font-bold uppercase transition-colors duration-300">
-                <span class="corner"></span> Work
+        class="nav-overlay fixed top-0 left-0 w-full h-screen bg-charcoal text-cream z-50 flex items-center justify-center pointer-events-none overflow-y-auto py-10">
+        <div class="nav-links flex flex-col text-center gap-4 md:gap-6 my-auto">
+            <a href="#home"
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
+                <span class="corner"></span> Home
             </a>
             <a href="#about"
-                class="bracket-link hover-target font-display text-5xl md:text-8xl font-bold uppercase transition-colors duration-300">
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
                 <span class="corner"></span> About
             </a>
+            <a href="#toolkit"
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
+                <span class="corner"></span> Toolkit
+            </a>
             <a href="#services"
-                class="bracket-link hover-target font-display text-5xl md:text-8xl font-bold uppercase transition-colors duration-300">
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
                 <span class="corner"></span> Services
             </a>
+            <a href="#work"
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
+                <span class="corner"></span> Work
+            </a>
             <a href="#contact"
-                class="bracket-link hover-target font-display text-5xl md:text-8xl font-bold uppercase transition-colors duration-300">
+                class="bracket-link hover-target font-display text-4xl md:text-5xl lg:text-[4.5vw] font-bold uppercase transition-colors duration-300 pointer-events-auto">
                 <span class="corner"></span> Contact
             </a>
         </div>
     </nav>
 
     <header
-        class="fixed top-0 left-0 w-full z-[60] p-6 md:p-10 flex justify-between items-center mix-blend-difference text-cream">
-        <div class="font-display font-bold text-xl tracking-tighter uppercase hover-target">
+        class="fixed top-0 left-0 w-full z-[60] p-6 md:p-10 flex justify-between items-center mix-blend-difference text-cream pointer-events-none">
+        <div class="font-display font-bold text-xl tracking-tighter uppercase hover-target pointer-events-auto">
             Shashi Ranjan.
         </div>
-        <button class="menu-toggle font-sans text-sm uppercase tracking-widest hover-target">
+        <button class="menu-toggle font-sans text-sm uppercase tracking-widest hover-target pointer-events-auto">
             <span class="menu-text">Menu</span>
         </button>
     </header>
 
-    <main>
-        <section id="home"
-            class="relative h-screen flex flex-col justify-center px-6 md:pl-32 md:pr-20 overflow-hidden">
+    <main id="main-wrapper">
+        <section id="home" data-theme="light"
+            class="relative min-h-screen flex flex-col justify-center px-6 md:pl-32 md:pr-20 overflow-hidden">
             <div class="z-10 relative mt-20">
                 <h1
-                    class="font-display text-6xl md:text-[11vw] leading-[0.85] tracking-tighter text-charcoal font-black uppercase reveal-up">
+                    class="font-display text-6xl md:text-[10vw] leading-[0.85] tracking-tighter text-charcoal font-black uppercase reveal-up dynamic-text">
                     Crafting <br /> <span class="text-stroke">Digital</span> <br /> Excellence
                 </h1>
                 <div
@@ -411,7 +605,7 @@
                         experiences globally.
                     </p>
                     <div
-                        class="mt-6 md:mt-0 font-sans text-sm tracking-widest uppercase flex gap-4 text-charcoal font-medium">
+                        class="mt-6 md:mt-0 font-sans text-sm tracking-widest uppercase flex gap-4 text-charcoal font-medium dynamic-text">
                         <span>Based in Asthawan, IN</span>
                         <span>•</span>
                         <span>Available for '26</span>
@@ -421,14 +615,14 @@
         </section>
 
         <div
-            class="overflow-hidden whitespace-nowrap py-6 md:py-10 bg-accent text-charcoal flex font-display text-4xl md:text-7xl uppercase font-black tracking-tighter mix-blend-multiply">
-            <div class="animate-marquee inline-block">
+            class="marquee-container overflow-hidden whitespace-nowrap py-6 md:py-10 bg-accent text-charcoal font-display text-4xl md:text-7xl uppercase font-black tracking-tighter mix-blend-multiply">
+            <div class="marquee-content">
                 <span class="mx-4">Strategy</span>•<span class="mx-4">Design</span>•<span
                     class="mx-4 text-stroke">Development</span>•<span class="mx-4">Motion</span>•
                 <span class="mx-4">Strategy</span>•<span class="mx-4">Design</span>•<span
                     class="mx-4 text-stroke">Development</span>•<span class="mx-4">Motion</span>•
             </div>
-            <div class="animate-marquee inline-block" aria-hidden="true">
+            <div class="marquee-content" aria-hidden="true">
                 <span class="mx-4">Strategy</span>•<span class="mx-4">Design</span>•<span
                     class="mx-4 text-stroke">Development</span>•<span class="mx-4">Motion</span>•
                 <span class="mx-4">Strategy</span>•<span class="mx-4">Design</span>•<span
@@ -436,223 +630,379 @@
             </div>
         </div>
 
-        <!-- TYPOGRAPHIC & INK ABOUT SECTION -->
-        <section id="about" class="relative min-h-[200vh] bg-cream">
-
-            <!-- A. STICKY BACKGROUND FLUID LAYER -->
-            <!-- Updated Size: 17vw, Updated Color: Charcoal (Deep Black) -->
+        <section id="about" data-theme="light" class="relative min-h-[200vh] bg-cream">
             <div
                 class="sticky top-0 left-0 w-full h-screen overflow-hidden flex flex-col items-center justify-start pt-[15vh] z-0 pointer-events-none">
                 <h2 id="bg-about-text"
-                    class="fluid-text-filter font-unique text-[17vw] font-black uppercase text-charcoal leading-none tracking-tighter whitespace-nowrap select-none">
+                    class="fluid-text-filter font-unique text-[17vw] font-black uppercase text-charcoal leading-none tracking-tighter whitespace-nowrap select-none dynamic-text">
                     ABOUT ME
                 </h2>
             </div>
 
-            <!-- C. FOREGROUND CONTENT -->
             <div
-                class="relative z-10 w-full max-w-7xl mx-auto px-6 md:px-20 min-h-screen flex items-start mt-[-100vh] pt-[60vh] md:pt-[65vh] pb-60">
-
+                class="relative z-10 w-full max-w-7xl mx-auto px-6 md:pl-32 md:pr-20 min-h-screen flex items-start mt-[-100vh] pt-[60vh] md:pt-[65vh] pb-60">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 w-full items-start">
-
-                    <!-- LEFT COLUMN: Paragraph & Name -->
                     <div class="lg:col-span-7 flex flex-col items-start justify-start pt-0">
-
-                        <!-- Scrubbing Text aligned to left -->
                         <h3
-                            class="scrub-text font-display text-3xl md:text-5xl lg:text-[2.8vw] font-bold leading-[1.15] tracking-tight text-charcoal mix-blend-multiply text-left">
+                            class="scrub-text font-display text-3xl md:text-5xl lg:text-[2.8vw] font-bold leading-[1.15] tracking-tight text-charcoal mix-blend-multiply text-left dynamic-text">
                             I am a digital architect obsessed with writing clean, efficient code. I merge rigorous
                             software engineering with high-end editorial aesthetics to build immersive, performant web
                             experiences that leave a lasting impression.
                         </h3>
 
-                        <!-- D. THE "NAME" FOOTER (MAGNETIC) -->
                         <div class="mt-20 reveal-up delay-200">
-                            <!-- font-unique used, magnetic-item added, hover-target also needed for cursor size -->
                             <h4
-                                class="magnetic-item font-unique text-5xl md:text-6xl lg:text-7xl font-black uppercase text-charcoal tracking-tighter hover-target cursor-pointer">
+                                class="magnetic-item font-unique text-5xl md:text-6xl lg:text-7xl font-black uppercase text-charcoal tracking-tighter hover-target cursor-pointer dynamic-text">
                                 Shashi Ranjan .
                             </h4>
                         </div>
                     </div>
 
-                    <!-- RIGHT COLUMN: Interactive Shader Portrait -->
                     <div
                         class="lg:col-span-5 flex justify-center lg:justify-end items-center relative reveal-up delay-300">
-                        <img id="ink-image" src="image_1.png" alt="Thinking in Ink"
-                            class="fluid-img-filter w-full max-w-md object-contain mix-blend-multiply opacity-95" />
+                        <img id="ink-image" src="Gemini_Generated_Image_wejppgwejppgwejp (1).jpg" alt="Thinking in Ink"
+                            class="fluid-img-filter w-full max-w-2xl lg:scale-125 object-contain mix-blend-multiply opacity-95 origin-right" />
                     </div>
                 </div>
-
             </div>
         </section>
 
-        <section id="services" class="py-32 px-6 md:pl-32 md:pr-20 bg-charcoal text-cream relative">
+        <section id="toolkit" data-theme="dark"
+            class="py-32 px-6 md:pl-32 md:pr-20 bg-charcoal text-cream relative transition-colors duration-500">
+            <div class="mb-20 reveal-up flex justify-between items-end">
+                <h3 class="font-sans text-sm uppercase tracking-[0.3em] text-accent font-semibold">The Toolkit</h3>
+                <span class="font-mono text-sm hidden md:block text-gray">SOFTWARE BREAKDOWN</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-20 gap-y-16 font-sans border-t border-cream/20 pt-16">
+                <div class="reveal-up delay-100">
+                    <h4
+                        class="font-display text-4xl md:text-5xl font-bold tracking-tighter mb-8 uppercase text-stroke-cream">
+                        Development</h4>
+                    <ul class="space-y-6 font-mono text-sm tracking-widest uppercase">
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Editor</span> <span>VS Code</span></li>
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Core</span> <span>React / Next.js</span></li>
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Styling</span> <span>Tailwind CSS</span></li>
+                    </ul>
+                </div>
+                <div class="reveal-up delay-200">
+                    <h4
+                        class="font-display text-4xl md:text-5xl font-bold tracking-tighter mb-8 uppercase text-stroke-cream">
+                        Design & Motion</h4>
+                    <ul class="space-y-6 font-mono text-sm tracking-widest uppercase">
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Interface</span> <span>Figma</span></li>
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Animation</span> <span>GSAP</span></li>
+                        <li
+                            class="flex justify-between border-b border-cream/10 pb-2 hover:text-accent transition-colors hover-target">
+                            <span>Experience</span> <span>Lenis Scroll</span></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="services" data-theme="dark"
+            class="py-32 px-6 md:pl-32 md:pr-20 bg-charcoal text-cream relative transition-colors duration-500">
             <div class="mb-20 reveal-up">
                 <h3 class="font-sans text-sm uppercase tracking-[0.3em] text-accent font-semibold">Capabilities</h3>
             </div>
 
             <div class="border-t border-cream/20 font-display">
                 <div
-                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up">
+                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up overflow-hidden">
                     <div class="flex justify-between items-center text-3xl md:text-6xl font-bold tracking-tighter">
                         <span class="group-hover:text-accent transition-colors duration-300">Digital Strategy</span>
-                        <span class="text-lg md:text-2xl font-sans font-light text-gray">01</span>
+                        <span
+                            class="text-lg md:text-2xl font-sans font-light text-gray transition-transform duration-300 group-hover:-translate-y-2">01</span>
+                    </div>
+                    <div class="grid grid-rows-[0fr] transition-all duration-500 group-hover:grid-rows-[1fr]">
+                        <div class="overflow-hidden">
+                            <p class="pt-6 font-sans text-lg md:text-xl text-cream/70 font-light max-w-2xl">
+                                Crafting comprehensive digital roadmaps that align user needs with your core business
+                                goals, ensuring every pixel serves a purpose.
+                            </p>
+                        </div>
                     </div>
                 </div>
                 <div
-                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up">
+                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up overflow-hidden">
                     <div class="flex justify-between items-center text-3xl md:text-6xl font-bold tracking-tighter">
                         <span class="group-hover:text-accent transition-colors duration-300">UI / UX Design</span>
-                        <span class="text-lg md:text-2xl font-sans font-light text-gray">02</span>
+                        <span
+                            class="text-lg md:text-2xl font-sans font-light text-gray transition-transform duration-300 group-hover:-translate-y-2">02</span>
+                    </div>
+                    <div class="grid grid-rows-[0fr] transition-all duration-500 group-hover:grid-rows-[1fr]">
+                        <div class="overflow-hidden">
+                            <p class="pt-6 font-sans text-lg md:text-xl text-cream/70 font-light max-w-2xl">
+                                Designing intuitive, accessible, and highly engaging user interfaces with pixel-perfect
+                                precision and editorial aesthetics.
+                            </p>
+                        </div>
                     </div>
                 </div>
                 <div
-                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up">
+                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up overflow-hidden">
                     <div class="flex justify-between items-center text-3xl md:text-6xl font-bold tracking-tighter">
                         <span class="group-hover:text-accent transition-colors duration-300">Creative Development</span>
-                        <span class="text-lg md:text-2xl font-sans font-light text-gray">03</span>
+                        <span
+                            class="text-lg md:text-2xl font-sans font-light text-gray transition-transform duration-300 group-hover:-translate-y-2">03</span>
+                    </div>
+                    <div class="grid grid-rows-[0fr] transition-all duration-500 group-hover:grid-rows-[1fr]">
+                        <div class="overflow-hidden">
+                            <p class="pt-6 font-sans text-lg md:text-xl text-cream/70 font-light max-w-2xl">
+                                Transforming complex designs into robust, scalable, and highly performant code tailored
+                                for modern web browsers.
+                            </p>
+                        </div>
                     </div>
                 </div>
                 <div
-                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up">
+                    class="group border-b border-cream/20 py-10 md:py-16 hover-target cursor-pointer transition-colors duration-500 hover:bg-cream/5 px-4 -mx-4 reveal-up overflow-hidden">
                     <div class="flex justify-between items-center text-3xl md:text-6xl font-bold tracking-tighter">
                         <span class="group-hover:text-accent transition-colors duration-300">Motion & Interaction</span>
-                        <span class="text-lg md:text-2xl font-sans font-light text-gray">04</span>
+                        <span
+                            class="text-lg md:text-2xl font-sans font-light text-gray transition-transform duration-300 group-hover:-translate-y-2">04</span>
+                    </div>
+                    <div class="grid grid-rows-[0fr] transition-all duration-500 group-hover:grid-rows-[1fr]">
+                        <div class="overflow-hidden">
+                            <p class="pt-6 font-sans text-lg md:text-xl text-cream/70 font-light max-w-2xl">
+                                Implementing fluid animations and micro-interactions using GSAP and Framer Motion to
+                                bring static designs to life.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Tresmares Capital Style Ascending Work Section -->
-        <section id="work" class="px-6 md:pl-32 md:pr-20 py-32 md:py-40 bg-cream z-20 relative">
+        <section id="work" data-theme="light"
+            class="px-6 md:pl-32 md:pr-20 py-32 md:py-40 bg-cream z-20 relative transition-colors duration-500">
             <div class="flex justify-between items-end mb-20 reveal-up">
-                <h3 class="font-sans text-sm uppercase tracking-[0.3em] text-accent font-semibold">Selected
-                    Works</h3>
+                <h3 class="font-sans text-sm uppercase tracking-[0.3em] text-accent font-semibold">Selected Works</h3>
                 <span class="font-sans text-sm font-medium hidden md:block">( 2023 — 2026 )</span>
             </div>
-            <div class="flex flex-col border-t border-charcoal/20">
-                <a href="https://hyperxshashi.github.io/ScienceExhibition/" target="_blank"
+
+            <div class="flex flex-col border-t border-current transition-colors duration-500" id="projects-container">
+                <a href="https://hyperxshashi.github.io/ScienceExhibition/" target="_blank" data-color="#0f172a"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/ScienceExhibition/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         Science Exhibition</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2023</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2023</span>
                 </a>
-                <a href="https://hyperxshashi.github.io/Focus-Flow/" target="_blank"
+                <a href="https://hyperxshashi.github.io/Focus-Flow/" target="_blank" data-color="#14532d"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/Focus-Flow/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         Focus Flow</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2023</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2023</span>
                 </a>
-                <a href="https://hyperxshashi.github.io/Aryvox/" target="_blank"
+                <a href="https://hyperxshashi.github.io/Aryvox/" target="_blank" data-color="#450a0a"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/Aryvox/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         ARYVOX</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2024</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2024</span>
                 </a>
-                <a href="https://hyperxshashi.github.io/MagadhLibrary/" target="_blank"
+                <a href="https://hyperxshashi.github.io/MagadhLibrary/" target="_blank" data-color="#422006"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/MagadhLibrary/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         Magadh Library</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2025</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2025</span>
                 </a>
-                <a href="https://hyperxshashi.github.io/Black-Rock/" target="_blank"
+                <a href="https://hyperxshashi.github.io/Black-Rock/" target="_blank" data-color="#171717"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/Black-Rock/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         BlackRock</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2026</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2026</span>
                 </a>
-                <a href="https://hyperxshashi.github.io/APERTURE-INDEX/" target="_blank"
+                <a href="https://hyperxshashi.github.io/APERTURE-INDEX/" target="_blank" data-color="#1e1b4b"
                     data-img="https://image.thum.io/get/width/1000/crop/800/https://hyperxshashi.github.io/APERTURE-INDEX/"
-                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-charcoal/20 hover-target cursor-pointer reveal-up">
+                    class="project-link group flex justify-between items-center py-12 md:py-16 border-b border-current hover-target cursor-none reveal-up">
                     <h2
-                        class="font-display text-4xl md:text-6xl lg:text-8xl text-charcoal font-bold tracking-tighter group-hover:text-accent transition-colors duration-500">
+                        class="font-display text-4xl md:text-6xl lg:text-8xl font-bold tracking-tighter group-hover:text-accent transition-colors duration-500 dynamic-text text-charcoal">
                         APERTURE INDEX</h2>
                     <span
-                        class="font-sans text-xl md:text-2xl font-light text-gray group-hover:text-charcoal transition-colors duration-300">2026</span>
+                        class="font-sans text-xl md:text-2xl font-light opacity-60 transition-colors duration-300 dynamic-text text-charcoal">2026</span>
                 </a>
             </div>
+
             <div class="mt-20 text-center reveal-up">
-                <button
-                    class="font-sans text-sm uppercase tracking-widest font-semibold border border-charcoal px-8 py-4 rounded-full hover:bg-charcoal hover:text-cream transition-colors duration-300 hover-target">
-                    View Archive
-                </button>
+                <a href="#" class="magnetic-item inline-block hover-target">
+                    <button
+                        class="font-sans text-sm uppercase tracking-widest font-semibold border-2 border-current px-8 py-4 rounded-full hover:bg-accent hover:text-charcoal hover:border-accent transition-colors duration-300 cursor-none dynamic-text text-charcoal pointer-events-none">
+                        View Archive
+                    </button>
+                </a>
             </div>
         </section>
 
-        <section class="py-32 px-6 md:pl-32 md:pr-20 bg-charcoal text-cream relative">
-            <div class="flex flex-col md:flex-row gap-10 md:gap-32">
-                <div class="w-full md:w-1/3 reveal-up">
-                    <h3 class="font-sans text-sm uppercase tracking-[0.3em] text-accent font-semibold mb-10">
-                        Recognition
-                    </h3>
-                    <p class="font-sans text-gray font-light text-lg">Proud to have my work acknowledged by some
-                        of the
-                        leading platforms in digital design.</p>
-                </div>
-                <div class="w-full md:w-2/3 flex flex-col border-t border-cream/20 font-sans text-lg">
-                    <div class="flex justify-between py-6 border-b border-cream/20 reveal-up"><span
-                            class="font-medium">Awwwards</span><span class="text-gray">Site of the Day x2</span>
-                    </div>
-                    <div class="flex justify-between py-6 border-b border-cream/20 reveal-up"><span
-                            class="font-medium">CSS Design Awards</span><span class="text-gray">UI/UX
-                            Innovation</span>
-                    </div>
-                    <div class="flex justify-between py-6 border-b border-cream/20 reveal-up"><span
-                            class="font-medium">FWA</span><span class="text-gray">FWA of the Day</span></div>
-                </div>
-            </div>
-        </section>
     </main>
 
-    <footer id="contact"
-        class="bg-charcoal text-cream px-6 md:pl-32 md:pr-20 py-32 md:py-40 flex flex-col justify-between min-h-[80vh]">
-        <div class="flex-1 flex flex-col items-center justify-center text-center">
+    <footer id="contact" data-theme="dark"
+        class="bg-charcoal text-cream px-6 md:pl-32 md:pr-20 py-32 md:py-40 flex flex-col min-h-screen relative z-20 border-t border-cream/10">
+
+        <div class="mb-20 md:mb-32 reveal-up">
             <h2
-                class="font-display text-6xl md:text-[10vw] leading-[0.8] font-black uppercase tracking-tighter mb-10 hover-target cursor-pointer reveal-up">
-                Let's <span class="text-stroke-cream">Build</span> <br> Together
+                class="font-display text-[12vw] leading-[0.9] font-black uppercase tracking-tighter hover-target cursor-pointer">
+                Let's <br> <span class="text-stroke-cream">Collaborate.</span>
             </h2>
-            <a href="mailto:shashiranjan72rana@gmail.com"
-                class="font-sans text-xl md:text-3xl text-gray hover-target hover:text-accent transition-colors duration-300 reveal-up delay-100">
-                shashiranjan72rana@gmail.com
-            </a>
         </div>
-        <div
-            class="flex flex-col md:flex-row justify-between items-center mt-20 pt-10 border-t border-cream/20 font-sans text-sm text-gray uppercase tracking-widest reveal-up delay-200">
-            <div>© 2026 Shashi Ranjan</div>
-            <div class="mt-4 md:mt-0 flex gap-6">
-                <!-- Social links need magnetic-item -->
-                <a href="#" class="magnetic-item hover:text-cream transition-colors hover-target">Twitter</a>
-                <a href="#" class="magnetic-item hover:text-cream transition-colors hover-target">Instagram</a>
-                <a href="#" class="magnetic-item hover:text-cream transition-colors hover-target">GitHub</a>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-8 w-full">
+            <div class="lg:col-span-5 flex flex-col gap-12 reveal-up delay-100">
+                <div>
+                    <span class="font-mono text-xs text-accent tracking-widest uppercase block mb-4">Email</span>
+                    <a href="mailto:shashiranjan72rana@gmail.com"
+                        class="font-sans text-2xl md:text-3xl text-cream hover-target hover:text-accent transition-colors duration-300 cursor-none">
+                        shashiranjan72rana@gmail.com
+                    </a>
+                </div>
+                <div>
+                    <span class="font-mono text-xs text-accent tracking-widest uppercase block mb-4">Direct Line
+                        (WhatsApp)</span>
+                    <a href="https://wa.me/919430237164" target="_blank"
+                        class="font-sans text-2xl md:text-3xl text-cream hover-target hover:text-accent transition-colors duration-300 cursor-none">
+                        +91 9430 237 164
+                    </a>
+                </div>
+                <div>
+                    <span class="font-mono text-xs text-accent tracking-widest uppercase block mb-4">Socials</span>
+                    <div class="flex flex-wrap gap-6">
+                        <a href="https://x.com/NextToppers_S" target="_blank"
+                            class="font-sans text-lg text-gray hover:text-accent transition-colors hover-target uppercase tracking-widest magnetic-item cursor-none">Twitter</a>
+                        <a href="https://www.instagram.com/apex.shashi/" target="_blank"
+                            class="font-sans text-lg text-gray hover:text-accent transition-colors hover-target uppercase tracking-widest magnetic-item cursor-none">Instagram</a>
+                        <a href="https://github.com/HYPERxSHASHI" target="_blank"
+                            class="font-sans text-lg text-gray hover:text-accent transition-colors hover-target uppercase tracking-widest magnetic-item cursor-none">GitHub</a>
+                    </div>
+                </div>
             </div>
+
+            <div class="lg:col-span-7 w-full reveal-up delay-200">
+                <form id="wa-form" onsubmit="sendToWhatsApp(event)" class="flex flex-col gap-10">
+                    <div class="group relative">
+                        <input type="text" id="wa-name" required placeholder=" "
+                            class="w-full bg-transparent border-b-2 border-cream/20 py-4 font-sans text-xl text-cream focus:outline-none focus:border-accent transition-colors peer hover-target cursor-none">
+                        <label for="wa-name"
+                            class="absolute left-0 top-4 font-mono text-sm tracking-widest text-gray transition-all peer-focus:-top-4 peer-focus:text-xs peer-focus:text-accent peer-valid:-top-4 peer-valid:text-xs peer-valid:text-cream pointer-events-none">WHAT'S
+                            YOUR NAME?</label>
+                    </div>
+
+                    <div class="group relative">
+                        <input type="email" id="wa-email" required placeholder=" "
+                            class="w-full bg-transparent border-b-2 border-cream/20 py-4 font-sans text-xl text-cream focus:outline-none focus:border-accent transition-colors peer hover-target cursor-none">
+                        <label for="wa-email"
+                            class="absolute left-0 top-4 font-mono text-sm tracking-widest text-gray transition-all peer-focus:-top-4 peer-focus:text-xs peer-focus:text-accent peer-valid:-top-4 peer-valid:text-xs peer-valid:text-cream pointer-events-none">YOUR
+                            EMAIL ADDRESS</label>
+                    </div>
+
+                    <div class="group relative mt-4">
+                        <textarea id="wa-message" required rows="4" placeholder=" "
+                            class="w-full bg-transparent border-b-2 border-cream/20 py-4 font-sans text-xl text-cream focus:outline-none focus:border-accent transition-colors resize-none peer hover-target cursor-none"></textarea>
+                        <label for="wa-message"
+                            class="absolute left-0 top-4 font-mono text-sm tracking-widest text-gray transition-all peer-focus:-top-4 peer-focus:text-xs peer-focus:text-accent peer-valid:-top-4 peer-valid:text-xs peer-valid:text-cream pointer-events-none">TELL
+                            ME ABOUT YOUR PROJECT...</label>
+                    </div>
+
+                    <div class="mt-8 flex justify-end">
+                        <button type="submit"
+                            class="magnetic-item group relative inline-flex items-center justify-center gap-4 px-10 py-5 bg-transparent text-cream rounded-full overflow-hidden hover-target border border-cream hover:border-accent transition-all duration-300 cursor-none">
+                            <span
+                                class="absolute inset-0 w-full h-full bg-accent translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-smooth"></span>
+                            <span
+                                class="relative font-sans text-sm uppercase tracking-widest font-bold group-hover:text-charcoal transition-colors duration-300">Initialize
+                                Chat</span>
+                            <svg class="relative w-5 h-5 group-hover:text-charcoal transition-colors duration-300"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div
+            class="flex flex-col md:flex-row justify-between items-center mt-32 pt-10 border-t border-cream/20 font-sans text-sm text-gray uppercase tracking-widest reveal-up delay-200">
+            <div>© 2026 Shashi Ranjan</div>
+            <div class="mt-4 md:mt-0">Based in Asthawan, IN</div>
         </div>
     </footer>
 
-    <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 
     <script>
+        // --- WHATSAPP FORM LOGIC ---
+        function sendToWhatsApp(e) {
+            e.preventDefault();
+            const name = document.getElementById('wa-name').value;
+            const email = document.getElementById('wa-email').value;
+            const message = document.getElementById('wa-message').value;
+
+            if (!name || !message) return;
+
+            const waNumber = "919430237164";
+            const text = `Hello Shashi!%0A%0A*Name:* ${encodeURIComponent(name)}%0A*Email:* ${encodeURIComponent(email)}%0A*Message:* ${encodeURIComponent(message)}`;
+            const waURL = `https://wa.me/${waNumber}?text=${text}`;
+
+            window.open(waURL, '_blank');
+        }
+
         gsap.registerPlugin(ScrollTrigger);
 
-        // 1. PRELOADER
-        window.addEventListener('load', () => {
+        // --- 0. WIDGETS LOGIC (FPS & TIME) ---
+        const fpsEl = document.getElementById('fps-counter');
+        let lastTime = performance.now(); let frames = 0;
+
+        function checkTouch() {
+            return window.matchMedia("(pointer: coarse)").matches;
+        }
+
+        function updateFPS(time) {
+            frames++;
+            if (time - lastTime >= 1000) {
+                if (fpsEl) fpsEl.textContent = `${frames} FPS`;
+                frames = 0; lastTime = time;
+            }
+            requestAnimationFrame(updateFPS);
+        }
+        requestAnimationFrame(updateFPS);
+
+        function updateTime() {
+            const timeEl = document.getElementById('local-time');
+            if (timeEl) {
+                timeEl.textContent = new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) + ' IST';
+            }
+        }
+        setInterval(updateTime, 1000); updateTime();
+
+        // --- 1. PRELOADER ---
+        document.addEventListener('DOMContentLoaded', () => {
             document.body.style.overflow = "hidden";
             let counter = { value: 0 };
             gsap.to(counter, {
@@ -669,79 +1019,70 @@
                 .to('#preloader', { yPercent: -100, duration: 1.2, ease: "power4.inOut", delay: 1.2, onComplete: () => { document.body.style.overflow = ""; } });
         });
 
-        // --- 2. MAGNETIC ELEMENTS LOGIC ---
-        // Select all elements to have magnetic pull
-        const magneticItems = document.querySelectorAll('.magnetic-item');
+        // --- 2. DYNAMIC PALETTE SWAPPING & PILL COLOR ADJUSTMENT ---
+        const projectLinks = document.querySelectorAll('.project-link');
+        const dynamicTexts = document.querySelectorAll('.dynamic-text');
+        const workSection = document.getElementById('work');
+        const sideNavContainer = document.querySelector('.side-nav-container');
 
+        if (projectLinks && workSection) {
+            projectLinks.forEach(link => {
+                link.addEventListener('mouseenter', () => {
+                    const color = link.getAttribute('data-color');
+                    if (color) {
+                        gsap.to('body', { backgroundColor: color, duration: 0.5, ease: "power2.out" });
+                        gsap.to(workSection, { backgroundColor: color, borderColor: color, duration: 0.5, ease: "power2.out" });
+                        gsap.to(dynamicTexts, { color: '#F4F4F0', borderColor: '#F4F4F0', duration: 0.5, ease: "power2.out" });
+
+                        sideNavContainer.classList.remove('nav-light');
+                        sideNavContainer.classList.add('nav-dark');
+                    }
+                });
+                link.addEventListener('mouseleave', () => {
+                    gsap.to('body', { backgroundColor: '#F4F4F0', duration: 0.5, ease: "power2.out" });
+                    gsap.to(workSection, { backgroundColor: 'transparent', borderColor: '#12121233', duration: 0.5, ease: "power2.out" });
+                    gsap.to(dynamicTexts, { clearProps: "color,borderColor", duration: 0.5, ease: "power2.out" });
+
+                    sideNavContainer.classList.remove('nav-dark');
+                    sideNavContainer.classList.add('nav-light');
+                });
+            });
+        }
+
+        // --- 3. MAGNETIC ELEMENTS LOGIC ---
+        const magneticItems = document.querySelectorAll('.magnetic-item');
         magneticItems.forEach(item => {
+            if (checkTouch()) return;
             item.addEventListener('mousemove', function (e) {
                 const bounds = this.getBoundingClientRect();
-                // Mouse position relative to viewport
-                const mouseX = e.clientX;
-                const mouseY = e.clientY;
-
-                // Element center position relative to viewport
-                const centerX = bounds.left + bounds.width / 2;
-                const centerY = bounds.top + bounds.height / 2;
-
-                // Calculate distance from center
-                const deltaX = mouseX - centerX;
-                const deltaY = mouseY - centerY;
-
-                // Set pull strength (weight feel). Lower number = subtler pull.
-                const strength = 0.2;
-
-                // GSAP to smoothly transform
-                gsap.to(this, {
-                    x: deltaX * strength,
-                    y: deltaY * strength,
-                    duration: 0.3,
-                    ease: "power2.out"
-                });
+                const deltaX = e.clientX - (bounds.left + bounds.width / 2);
+                const deltaY = e.clientY - (bounds.top + bounds.height / 2);
+                gsap.to(this, { x: deltaX * 0.2, y: deltaY * 0.2, duration: 0.3, ease: "power2.out" });
             });
-
-            // Reset position when mouse leaves the element
-            item.addEventListener('mouseleave', function (e) {
-                gsap.to(this, {
-                    x: 0,
-                    y: 0,
-                    duration: 0.5,
-                    ease: "elastic.out(1, 0.3)" // Elastic feel makes it feel heavy/snappy
-                });
+            item.addEventListener('mouseleave', function () {
+                gsap.to(this, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
             });
         });
 
-
-        // 3. SHADER ANIMATION LOGIC (FLUID EFFECT)
-        let mouseXFilter = 0, mouseYFilter = 0;
+        // --- 4. SHADER ANIMATION LOGIC ---
         let targetScaleFilter = 0;
-
-        document.addEventListener('mousemove', (e) => {
-            mouseXFilter = e.clientX;
-            mouseYFilter = e.clientY;
-            targetScaleFilter = 30; // Max displacement scale
-        });
-
-        // Use GSAP ticker to smoothly animate the filter scale (decay effect)
+        if (!checkTouch()) {
+            document.addEventListener('mousemove', () => { targetScaleFilter = 30; });
+        }
         gsap.ticker.add(() => {
             const textMap = document.getElementById('displacement-text');
             const imgMap = document.getElementById('displacement-img');
-
-            // Decaying target scale to create a fluid ripple that stops
-            targetScaleFilter *= 0.9; // Decay factor
-
+            targetScaleFilter *= 0.9;
             if (textMap) textMap.setAttribute('scale', targetScaleFilter);
-            if (imgMap) imgMap.setAttribute('scale', targetScaleFilter * 1.5); // Images react stronger
+            if (imgMap) imgMap.setAttribute('scale', targetScaleFilter * 1.5);
         });
 
-        // 4. CUSTOM CURSOR
+        // --- 5. CUSTOM CURSOR & VIEW MODE ---
         const cursor = document.getElementById('cursor');
-        const hoverTargets = document.querySelectorAll('.hover-target, a, button');
-        if (cursor) {
+        const hoverTargets = document.querySelectorAll('.hover-target, a, button, input, textarea');
+        if (cursor && !checkTouch()) {
             document.addEventListener('mousemove', (e) => {
-                requestAnimationFrame(() => {
-                    cursor.style.transform = `translate(calc(${e.clientX}px - 50%), calc(${e.clientY}px - 50%))`;
-                });
+                requestAnimationFrame(() => { cursor.style.transform = `translate(calc(${e.clientX}px - 50%), calc(${e.clientY}px - 50%))`; });
             });
             hoverTargets.forEach(target => {
                 target.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
@@ -751,7 +1092,7 @@
             document.addEventListener('mouseenter', () => cursor.style.opacity = '1');
         }
 
-        // 5. SCROLL REVEAL
+        // --- 6. SCROLL REVEAL ---
         const revealElements = document.querySelectorAll('.reveal-up');
         const revealObserver = new IntersectionObserver((entries, observer) => {
             entries.forEach(entry => {
@@ -763,30 +1104,36 @@
         }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
         revealElements.forEach(el => revealObserver.observe(el));
 
-        // 6. MENU ANIMATION
+        // --- 7. MENU ANIMATION ---
         const menuToggle = document.querySelector('.menu-toggle');
         const menuText = document.querySelector('.menu-text');
+        const navOverlay = document.querySelector('.nav-overlay');
         let isMenuOpen = false;
         const menuTl = gsap.timeline({ paused: true });
+
         menuTl.to('.nav-overlay', { clipPath: 'circle(150% at 100% 0)', duration: 1.2, ease: "power4.inOut" })
             .from('.nav-links a', { y: 80, opacity: 0, duration: 0.8, stagger: 0.1, ease: "power3.out" }, "-=0.6");
 
         if (menuToggle && menuText) {
             menuToggle.addEventListener('click', () => {
                 if (!isMenuOpen) {
+                    navOverlay.style.pointerEvents = 'auto';
                     menuTl.play(); menuText.textContent = "Close"; isMenuOpen = true; document.body.style.overflow = "hidden";
                 } else {
+                    navOverlay.style.pointerEvents = 'none';
                     menuTl.reverse(); menuText.textContent = "Menu"; isMenuOpen = false; document.body.style.overflow = "";
                 }
             });
+
             document.querySelectorAll('.nav-links a').forEach(link => {
                 link.addEventListener('click', () => {
+                    navOverlay.style.pointerEvents = 'none';
                     menuTl.reverse(); menuText.textContent = "Menu"; isMenuOpen = false; document.body.style.overflow = "";
                 });
             });
         }
 
-        // 7. GSAP TEXT SCRUBBING
+        // --- 8. GSAP TEXT SCRUBBING ---
         const textToScrub = document.querySelector('.scrub-text');
         if (textToScrub) {
             const words = textToScrub.innerText.split(' ');
@@ -797,20 +1144,15 @@
                 textToScrub.appendChild(span);
             });
             gsap.to('.scrub-text span', {
-                opacity: 1,
-                stagger: 0.1,
-                scrollTrigger: {
-                    trigger: '.scrub-text',
-                    start: "top 80%",
-                    end: "bottom 40%",
-                    scrub: 1,
-                }
+                opacity: 1, stagger: 0.1,
+                scrollTrigger: { trigger: '.scrub-text', start: "top 80%", end: "bottom 40%", scrub: 1 }
             });
         }
 
-        // 8. ACTIVE SIDE NAVIGATION LOGIC
-        const trackedSections = document.querySelectorAll('#home, #about, #services, #work, #contact');
+        // --- 9. ACTIVE SIDE NAVIGATION LOGIC & THEME SWITCHING ---
+        const trackedSections = document.querySelectorAll('#home, #about, #toolkit, #services, #work, #contact');
         const navItems = document.querySelectorAll('.nav-item');
+
         const navObserver = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -818,23 +1160,35 @@
                     const activeId = entry.target.getAttribute('id');
                     const activeNavItem = document.querySelector(`.nav-item[href="#${activeId}"]`);
                     if (activeNavItem) activeNavItem.classList.add('active');
+
+                    const theme = entry.target.getAttribute('data-theme');
+                    if (theme === 'dark') {
+                        sideNavContainer.classList.remove('nav-light');
+                        sideNavContainer.classList.add('nav-dark');
+                    } else if (theme === 'light') {
+                        sideNavContainer.classList.remove('nav-dark');
+                        sideNavContainer.classList.add('nav-light');
+                    }
                 }
             });
         }, { rootMargin: "-50% 0px -50% 0px" });
         trackedSections.forEach(section => navObserver.observe(section));
 
-        // 9. FLOATING PROJECT PREVIEW CARDS
-        const projectLinks = document.querySelectorAll('.project-link');
+        // --- 10. FLOATING PROJECT PREVIEW & VIEW CURSOR ---
         const previewCard = document.getElementById('project-preview');
         const previewImage = document.getElementById('preview-image');
-        if (projectLinks && previewCard && previewImage) {
+        if (projectLinks && previewCard && previewImage && !checkTouch()) {
             projectLinks.forEach(link => {
-                link.addEventListener('mouseenter', (e) => {
+                link.addEventListener('mouseenter', () => {
                     const imgSrc = link.getAttribute('data-img');
                     if (imgSrc) previewImage.src = imgSrc;
                     previewCard.classList.add('visible');
+                    if (cursor) { cursor.classList.remove('hovered'); cursor.classList.add('view-mode'); cursor.setAttribute('data-text', 'VIEW'); }
                 });
-                link.addEventListener('mouseleave', () => previewCard.classList.remove('visible'));
+                link.addEventListener('mouseleave', () => {
+                    previewCard.classList.remove('visible');
+                    if (cursor) { cursor.classList.remove('view-mode'); cursor.setAttribute('data-text', ''); }
+                });
                 link.addEventListener('mousemove', (e) => {
                     requestAnimationFrame(() => {
                         previewCard.style.left = e.clientX + 20 + 'px';
@@ -845,22 +1199,13 @@
             });
         }
 
-        // 10. ABOUT SECTION PARALLAX
+        // --- 11. ABOUT SECTION PARALLAX ---
         const aboutSection = document.getElementById('about');
         if (aboutSection) {
-            gsap.to("#bg-about-text", {
-                yPercent: 15,
-                opacity: 0.05,
-                scrollTrigger: {
-                    trigger: "#about",
-                    start: "top top",
-                    end: "bottom top",
-                    scrub: 1.5,
-                }
-            });
+            gsap.to("#bg-about-text", { yPercent: 15, opacity: 0.05, scrollTrigger: { trigger: "#about", start: "top top", end: "bottom top", scrub: 1.5 } });
         }
 
-        // 11. SCROLL TO TOP BUTTON LOGIC
+        // --- 12. SCROLL TO TOP BUTTON ---
         const scrollToTopBtn = document.getElementById('scrollToTopBtn');
         if (scrollToTopBtn) {
             window.addEventListener('scroll', () => {
@@ -872,13 +1217,7 @@
                     scrollToTopBtn.classList.remove('opacity-100', 'pointer-events-auto');
                 }
             });
-
-            scrollToTopBtn.addEventListener('click', () => {
-                window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                });
-            });
+            scrollToTopBtn.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); });
         }
     </script>
 </body>
